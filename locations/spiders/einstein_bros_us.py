@@ -4,7 +4,7 @@ from scrapy.http import Response
 from scrapy.spiders import SitemapSpider
 
 from locations.categories import Extras, apply_yes_no
-from locations.items import Feature
+from locations.items import Feature, set_closed, set_planned, set_temporarily_closed
 from locations.structured_data_spider import StructuredDataSpider
 
 
@@ -21,6 +21,15 @@ class EinsteinBrosUSSpider(SitemapSpider, StructuredDataSpider):
         if coordinates := re.search(self.coordinates_pattern, response.text):
             item["lat"], item["lon"] = coordinates.groups()
         item["branch"] = item.pop("name").removeprefix("Einstein Bros. Bagels ")
+        if item["branch"].startswith("- CLOSED "):
+            item["branch"] = item["branch"].removeprefix("- CLOSED ")
+            set_closed(item)
+        elif item["branch"].startswith("Temporarily Closed - "):
+            item["branch"] = item["branch"].removeprefix("Temporarily Closed - ")
+            set_temporarily_closed(item)
+        elif item["branch"].startswith("**Coming Soon!** "):
+            item["branch"] = item["branch"].removeprefix("**Coming Soon!** ")
+            set_planned(item)
         yield item
 
     def extract_amenity_features(self, item, response: Response, ld_item):
